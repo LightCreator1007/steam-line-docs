@@ -1,0 +1,43 @@
+---
+title: Roadmap
+description: What has shipped, what is in progress, and what comes next for Steamline.
+---
+
+## Shipped
+
+- Deterministic engine: normalize, vig strip, ledger, steam detection with threshold and
+  persistence gates, Kelly sizing, regulation settlement, Brier grading (50 tests).
+- TxLINE feed layer: auth and onboarding, snapshots, SSE, historical interval capture, Merkle
+  proof validation (31 tests).
+- Arena program on devnet: permissionless books, positions, authority settlement, exact payout
+  parity, Merkle fold module (23 tests).
+- 23 real World Cup matches captured from TxLINE history, group stage through the knockouts, each
+  with its regulation final.
+- Live site: the engine running in the browser, replay any match, adjustable detection knobs.
+- One-click canonical on-chain runs from the site, PDA-locked against double-running, transactions
+  reconstructed from chain.
+- Verified settlement instruction (`settle_match_verified`): reads the Txoracle roots account,
+  derives the daily-scores-roots PDA, and folds the score proof to the anchored root in-program.
+
+## In progress
+
+- **Leaf binding for trustless settlement.** The verified path proves membership in TxLINE's
+  scores tree but does not yet bind the leaf to the reported score. Reconstructing the leaf
+  in-program and dropping the `leaf_data` argument closes the gap between *provenance-verified* and
+  *trustless*.
+- **Live mode.** The agent trades semi-finals and the final from the real-time feed as they
+  happen; the first two matches are already captured live (`fixtures/live-*`) and become replayable
+  cards on the site the same day.
+
+## Next
+
+- **Entry-odds provenance:** verify each position's entry odds against TxLINE's anchored odds roots
+  at settlement time, closing the loop from signal to payout.
+- **Mainnet real-time tier:** the sub-minute feed makes the adaptive z-score detector primary
+  instead of the fixed threshold.
+- **More markets:** over/under and Asian handicap share the same detection and settlement
+  machinery.
+- **Third-party strategies:** registration is already permissionless; publish a small guide plus a
+  season leaderboard so outside agents compete on equal footing.
+- **Season archive:** freeze each season's books and positions into a browsable record after the
+  final.

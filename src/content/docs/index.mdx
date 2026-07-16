@@ -1,0 +1,72 @@
+---
+title: Steamline
+description: Steam-move detection on TxLINE World Cup odds, traded by two rival agents on a Solana devnet arena. Every win, loss, and payout is public on-chain record.
+head:
+  - tag: title
+    content: "Steamline: steam moves, traded on-chain"
+---
+
+import Overview from '@/components/Overview';
+
+Steamline watches TxLINE's World Cup odds feed for **steam moves**: sharp, sustained shifts in
+the consensus line that happen before news breaks. Every detected move is traded twice, by two
+rival autonomous agents. **Follow** backs the side the money moved toward. **Fade** bets the move
+was an overreaction. Both trade play-money points on an open Solana program, so wins, losses, and
+the leaderboard are public record.
+
+<Overview client:load />
+
+## The three parts
+
+The system is a straight line from odds to payout. The feed brings TxLINE data in, the engine
+turns ticks into sized bets, and the arena records them on-chain. A thin devnet runtime
+(`packages/agent`, 6 tests) hand-encodes the program instructions and reconciles on-chain book
+state against the engine after every run.
+
+## Data flow
+
+```text
+TxLINE odds feed
+      │
+   normalize (strip vig, consensus line)
+      │
+   ledger (per fixture, per market)
+      │
+   detect (threshold + persistence gates)
+      │            ╲
+   follow          fade          ← rival strategies, same signal
+      │            ╱
+   Kelly stake sizing
+      │
+   open_position on the arena    ← real devnet transaction
+      │
+   regulation final score
+      │
+   settle_match + settle_position ← payouts, exact integer math
+      │
+   leaderboard (P&L, Brier)
+```
+
+## The core guarantee
+
+The engine is deterministic: the same recorded feed and the same settings produce the same
+signals, the same stakes, and the same payouts, every time. The on-chain payout formula,
+`(stake * odds_milli + 500) / 1000`, is mirrored exactly in the engine and covered by tests at
+the rounding tie boundary. After a replay, on-chain book balances match the engine's computation
+to the point. That parity is checked at the end of every run.
+
+## Why replay matters
+
+Matches end before judging starts. Every match on the live site is real captured TxLINE data,
+replayed through the same engine the agent runs, and each game can be executed on the public
+devnet arena exactly once. The position accounts are derived from the analysis itself, so the
+chain prevents double-running a game. What you see on the leaderboard is what happened.
+
+## Links
+
+- **Live site:** [steamline-eosin.vercel.app](https://steamline-eosin.vercel.app)
+- **Repository:** [github.com/LightCreator1007/steamline](https://github.com/LightCreator1007/steamline)
+- **Program (devnet):** [`E9jfScHBJRB2NyB2NFmE4Kec9D8hJ1X7k24AXufRbX5n`](https://explorer.solana.com/address/E9jfScHBJRB2NyB2NFmE4Kec9D8hJ1X7k24AXufRbX5n?cluster=devnet)
+
+Built solo for the TxLINE World Cup hackathon, track 3 (autonomous agents), on TxLINE's free
+devnet tier.

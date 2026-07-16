@@ -1,0 +1,84 @@
+---
+title: Running Steamline
+description: Prerequisites, tests, replaying a match from the terminal, capturing from TxLINE history, and the TxLINE integration notes.
+---
+
+## Prerequisites
+
+- Node 22+ (the repo runs TypeScript directly with `--experimental-strip-types`)
+- pnpm (via corepack)
+- For the program: Rust, Solana CLI, Anchor 1.0 via avm
+
+```bash
+git clone https://github.com/LightCreator1007/steamline
+cd steamline
+pnpm install
+```
+
+## Tests
+
+```bash
+pnpm run test:engine     # 50 tests, deterministic core
+pnpm run test:feed       # 31 tests, TxLINE client and onboarding
+
+cd packages/onchain
+anchor build && cargo test   # 23 LiteSVM tests
+```
+
+## Replay a match from the terminal
+
+Fixtures live in `fixtures/wc-<fixtureId>/` as captured odds and the regulation final. The runner
+replays one through the engine and, if a devnet arena is initialized, trades it for real:
+
+```bash
+# engine only, no chain
+DRY_RUN=1 node --experimental-strip-types packages/agent/run.ts fixtures/wc-18213979 18213979
+
+# against devnet (arena init required once per season)
+SEASON=2029 node --experimental-strip-types packages/agent/init.ts 18213979
+SEASON=2029 THETA=0.01 EDGE_MIN=0.005 \
+  node --experimental-strip-types packages/agent/run.ts fixtures/wc-18213979 18213979
+```
+
+`THETA` and `EDGE_MIN` override the detection threshold and edge floor. Production defaults are
+3pp and 2%; the demo calibrations per game are pinned in `dashboard/data/games.json`. Every run
+ends with a parity check: on-chain book deltas against the engine's numbers.
+
+## The live site
+
+[steamline-eosin.vercel.app](https://steamline-eosin.vercel.app) bundles the engine into the
+browser. Pick a match, watch the replay, drag the threshold and edge knobs to re-analyze
+instantly. Each match also has one canonical on-chain run on the public arena (season 777),
+triggerable by anyone once; afterwards the page shows the real transactions, reconstructed from
+the chain itself.
+
+The run button calls a serverless function that holds dedicated keypairs for the public arena.
+The main deployer key never leaves the developer machine. Position PDAs derive from the
+deterministic analysis, so a game cannot be double-run.
+
+## Capturing a match from TxLINE history
+
+```bash
+node --experimental-strip-types packages/feed/captureHistorical.ts \
+  <fixtureId> <kickoffIso> [hoursBefore=6]
+```
+
+Pulls the pre-match consensus odds in 5-minute slots, filters to the full-time 1X2 line, thins to
+the free tier's 60-second cadence, and finds the `game_finalised` score event. Output lands in
+`fixtures/wc-<fixtureId>/`.
+
+## TxLINE integration notes
+
+- **Onboarding on devnet:** guest JWT from `/auth/guest/start`, then the on-chain
+  `subscribe(service_level_id=1, weeks=4)` (Level 1 is free for the World Cup; weeks must be a
+  multiple of 4; the wallet needs a Token-2022 ATA for the TxL mint even at zero cost), then
+  `POST /api/token/activate` with the wallet signature over `txSig:leagues:jwt`. The `leagues`
+  field in the POST body must be an integer array.
+- **Data calls need both headers:** `Authorization: Bearer <jwt>` and `X-Api-Token`.
+- **Historical odds:** `GET /api/odds/updates/{epochDay}/{hourOfDay}/{interval}?fixtureId=`
+  returns raw payloads for any 5-minute slot, reaching back to the group stage. Scores mirror it
+  at `/api/scores/updates/...`; devnet score coverage starts around June 22.
+- **The consensus bookmaker is `TXLineStablePriceDemargined`:** vig already removed, prices are
+  decimal odds times 1000.
+- **Full-time and first-half lines share one market type;** filter `MarketPeriod == null` for the
+  full-time line.

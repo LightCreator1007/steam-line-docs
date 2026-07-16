@@ -1,0 +1,83 @@
+---
+title: The arena program
+description: steamline_arena, an Anchor 1.0 program on Solana devnet. Accounts, instructions, invariants, and the two settlement paths.
+---
+
+import { Aside, Badge } from '@astrojs/starlight/components';
+
+`steamline_arena` is an Anchor 1.0 program deployed to Solana devnet at
+[`E9jfScHBJRB2NyB2NFmE4Kec9D8hJ1X7k24AXufRbX5n`](https://explorer.solana.com/address/E9jfScHBJRB2NyB2NFmE4Kec9D8hJ1X7k24AXufRbX5n?cluster=devnet).
+All balances are play-money points. One arena is one season; the public arena used by the live
+site is season 777.
+
+## Accounts
+
+Four account types, each a PDA that stores its own canonical bump.
+
+| Account | PDA seeds | Holds |
+| --- | --- | --- |
+| **Arena** | `["arena", season_id]` | Authority, season id, match count, starting bankroll, and the Txoracle verification config (program id, roots-account prefix, epoch-day width, data offset) used by the verified settlement path. |
+| **AgentBook** | `["book", arena, authority]` | One per strategy. Strategy tag, bankroll, points at risk, realized P&L, wins, losses. Books persist across matches within a season. |
+| **Match** | `["match", arena, fixture_id]` | Fixture id, status (open, settled, voided), regulation score, settled outcome, a `verified` flag, a 32-byte score-proof reference, settlement timestamp. |
+| **Position** | `["pos", match, book, signal_seq]` | Backed outcome, stake, entry odds in milli units (ground truth for payout), edge in basis points, the odds-message reference and timestamp it was opened against, status, payout. |
+
+Position idempotency comes from the PDA itself: the same match, book, and signal sequence can
+only ever initialize one Position, so a replayed signal cannot double-bet.
+
+## Instructions
+
+Eight instructions. Seven are exercised by the devnet runtime; `settle_match_verified` is the
+provenance-checked settlement path.
+
+| Instruction | Signer | What it does |
+| --- | --- | --- |
+| `initialize_arena` | arena authority | Creates a season with a starting bankroll and the oracle verification config. |
+| `register_agent` | anyone | Permissionless. Creates a book for the caller with the arena's starting bankroll. |
+| `open_match` | arena authority | Opens a match for a fixture id. |
+| `open_position` | book authority | Stakes points on an outcome of an open match. Debits the book's bankroll, credits points at risk. Records entry odds, edge, and the odds message it acted on. |
+| `settle_match` | arena authority | Records the regulation score, derives the winning outcome, stores the score-proof reference. Only open matches settle. |
+| `settle_match_verified` | arena authority | Same settlement, but first verifies a TxLINE score Merkle proof against the Txoracle roots account in-program. Marks the match `verified`. |
+| `void_match` | arena authority | Voids an open match; positions on it refund their stake. |
+| `settle_position` | anyone | Permissionless crank. Pays a position out against the settled match: winners receive `(stake * odds_milli + 500) / 1000`, losers zero, voided matches refund. |
+
+## Invariants
+
+- Checked arithmetic everywhere, no `unwrap` or `expect` in program code.
+- **Payout parity:** the on-chain integer formula and the TypeScript engine agree exactly,
+  including at rounding tie boundaries. A test pins the tie case.
+- **Outcome encoding:** `0` home, `1` draw, `2` away, `255` unset. 1X2 settles on the regulation
+  (90-minute) score, so a knockout match decided in extra time settles as a draw.
+- **Equity conservation:** total system points stay constant at *books × starting bankroll* until
+  settlement credits payouts. Settlement tests assert it.
+- Validate first, mutate second. No duplicate mutable accounts.
+
+## Settlement modes
+
+There are two paths to a settled match, and they differ only in how the score is trusted.
+
+**Authority settlement** (`settle_match`) records the regulation score signed by the arena
+authority, with the score's proof reference stored on-chain.
+
+**Verified settlement** (`settle_match_verified`) is the permissionless-provenance path, and it is
+already wired in-program. It:
+
+1. checks the roots account is owned by the configured Txoracle program;
+2. derives the canonical `daily_scores_roots` PDA for the match's epoch day (seed width from arena
+   config) and requires the passed account to equal it;
+3. reads the anchored Merkle root at the configured offset; and
+4. folds the supplied proof back to that root before settling, marking the match `verified`.
+
+<Aside type="note" title="Provenance-verified, not trustless">
+	What still remains is the **leaf binding**. The proof today establishes that `leaf_data` is a
+	member of TxLINE's published scores tree, but it does not yet bind `leaf_data` to the score
+	arguments, so the reported score stays trusted. That is why the project says
+	*provenance-verified* rather than *trustless*. The upgrade path reconstructs the leaf in-program
+	and drops the `leaf_data` argument.
+</Aside>
+
+## Testing
+
+- **Program:** 23 LiteSVM tests covering setup, positions, authority settlement, verified
+  settlement, payout parity including the tie boundary, and Merkle fold vectors.
+- **Engine:** 50 tests. **Feed:** 31. **Agent:** 6.
+- Gates on every change: `anchor build`, `cargo fmt`, `cargo clippy`, `cargo test`.

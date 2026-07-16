@@ -1,0 +1,110 @@
+@layer base, starlight, theme, components, utilities;
+
+@import '@astrojs/starlight-tailwind';
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/*
+  Steamline docs theme.
+  Two hues only: a slate gray scale for the page chrome, and a single teal
+  accent (a nod to "steam"). Nothing flashy, calm in both light and dark.
+*/
+@theme {
+	/* Accent: teal */
+	--color-accent-50: var(--color-teal-50);
+	--color-accent-100: var(--color-teal-100);
+	--color-accent-200: var(--color-teal-200);
+	--color-accent-300: var(--color-teal-300);
+	--color-accent-400: var(--color-teal-400);
+	--color-accent-500: var(--color-teal-500);
+	--color-accent-600: var(--color-teal-600);
+	--color-accent-700: var(--color-teal-700);
+	--color-accent-800: var(--color-teal-800);
+	--color-accent-900: var(--color-teal-900);
+	--color-accent-950: var(--color-teal-950);
+	/* Gray scale: slate */
+	--color-gray-50: var(--color-slate-50);
+	--color-gray-100: var(--color-slate-100);
+	--color-gray-200: var(--color-slate-200);
+	--color-gray-300: var(--color-slate-300);
+	--color-gray-400: var(--color-slate-400);
+	--color-gray-500: var(--color-slate-500);
+	--color-gray-600: var(--color-slate-600);
+	--color-gray-700: var(--color-slate-700);
+	--color-gray-800: var(--color-slate-800);
+	--color-gray-900: var(--color-slate-900);
+	--color-gray-950: var(--color-slate-950);
+}
+
+/* shadcn semantic tokens, keyed to Starlight's light/dark toggle. */
+:root {
+	--radius: 0.625rem;
+	--background: var(--color-white);
+	--foreground: var(--color-slate-900);
+	--card: var(--color-white);
+	--card-foreground: var(--color-slate-900);
+	--muted: var(--color-slate-100);
+	--muted-foreground: var(--color-slate-500);
+	--border: var(--color-slate-200);
+	--primary: var(--color-teal-700);
+	--primary-foreground: var(--color-white);
+	--accent-soft: var(--color-teal-50);
+	--accent-soft-foreground: var(--color-teal-800);
+}
+
+:root[data-theme='dark'] {
+	--background: var(--color-slate-950);
+	--foreground: var(--color-slate-200);
+	--card: var(--color-slate-900);
+	--card-foreground: var(--color-slate-100);
+	--muted: var(--color-slate-800);
+	--muted-foreground: var(--color-slate-400);
+	--border: var(--color-slate-800);
+	--primary: var(--color-teal-400);
+	--primary-foreground: var(--color-slate-950);
+	--accent-soft: color-mix(in oklab, var(--color-teal-500) 15%, transparent);
+	--accent-soft-foreground: var(--color-teal-300);
+}
+
+/* Map the semantic tokens into Tailwind's color space for utilities. */
+@theme inline {
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-border: var(--border);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-accent-soft: var(--accent-soft);
+	--color-accent-soft-foreground: var(--accent-soft-foreground);
+	--radius-lg: var(--radius);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-sm: calc(var(--radius) - 4px);
+}
+
+/* Landing-page island. */
+.overview {
+	margin-top: 1.75rem;
+	margin-bottom: 0.5rem;
+}
+
+.stat-tile,
+.part-card {
+	transition:
+		border-color 0.15s ease,
+		background-color 0.15s ease;
+}
+
+.stat-tile:hover,
+.part-card:hover {
+	border-color: var(--color-teal-500);
+	background-color: color-mix(in oklab, var(--color-teal-500) 4%, transparent);
+}
+
+:root[data-theme='dark'] .stat-tile:hover,
+:root[data-theme='dark'] .part-card:hover {
+	border-color: var(--color-teal-400);
+	background-color: color-mix(in oklab, var(--color-teal-400) 6%, transparent);
+}
