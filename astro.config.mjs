@@ -14,6 +14,9 @@ export default defineConfig({
 			description:
 				'Steam-move detection on TxLINE World Cup odds, traded by rival agents on a Solana devnet arena.',
 			customCss: ['./src/styles/global.css'],
+			expressiveCode: {
+				themes: ['gruvbox-dark-medium', 'gruvbox-light-medium'],
+			},
 			social: [
 				{
 					icon: 'github',

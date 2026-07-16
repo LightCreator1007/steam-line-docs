@@ -5,65 +5,83 @@
 @import 'tailwindcss/utilities.css' layer(utilities);
 
 /*
-  Steamline docs theme.
-  Two hues only: a slate gray scale for the page chrome, and a single teal
-  accent (a nod to "steam"). Nothing flashy, calm in both light and dark.
+  Steamline docs theme: gruvbox.
+  Two hues only: gruvbox's warm bg/fg ramp for the page chrome, and gruvbox
+  orange as the single accent. Gruvbox's light background (#fbf1c7) and its
+  dark foreground are the same cream, so the two modes are mirrors.
 */
 @theme {
-	/* Accent: teal */
-	--color-accent-50: var(--color-teal-50);
-	--color-accent-100: var(--color-teal-100);
-	--color-accent-200: var(--color-teal-200);
-	--color-accent-300: var(--color-teal-300);
-	--color-accent-400: var(--color-teal-400);
-	--color-accent-500: var(--color-teal-500);
-	--color-accent-600: var(--color-teal-600);
-	--color-accent-700: var(--color-teal-700);
-	--color-accent-800: var(--color-teal-800);
-	--color-accent-900: var(--color-teal-900);
-	--color-accent-950: var(--color-teal-950);
-	/* Gray scale: slate */
-	--color-gray-50: var(--color-slate-50);
-	--color-gray-100: var(--color-slate-100);
-	--color-gray-200: var(--color-slate-200);
-	--color-gray-300: var(--color-slate-300);
-	--color-gray-400: var(--color-slate-400);
-	--color-gray-500: var(--color-slate-500);
-	--color-gray-600: var(--color-slate-600);
-	--color-gray-700: var(--color-slate-700);
-	--color-gray-800: var(--color-slate-800);
-	--color-gray-900: var(--color-slate-900);
-	--color-gray-950: var(--color-slate-950);
+	/* Accent: gruvbox orange, anchored on bright #fe8019, neutral #d65d0e, faded #af3a03. */
+	--color-accent-50: #fdf0e1;
+	--color-accent-100: #fbdfc0;
+	--color-accent-200: #f7c08a;
+	--color-accent-300: #fb9f47;
+	--color-accent-400: #fe8019;
+	--color-accent-500: #ef6d10;
+	--color-accent-600: #d65d0e;
+	--color-accent-700: #af3a03;
+	--color-accent-800: #8f3003;
+	--color-accent-900: #742a04;
+	--color-accent-950: #451802;
+
+	/*
+	  Gray scale: gruvbox bg/fg ramp, cream through to bg0_hard.
+	  Starlight derives its dark page background from the 900 stop, so bg0
+	  (#282828) must sit there for an authentic gruvbox dark.
+	*/
+	--color-gray-50: #fbf1c7;
+	--color-gray-100: #ebdbb2;
+	--color-gray-200: #d5c4a1;
+	--color-gray-300: #bdae93;
+	--color-gray-400: #a89984;
+	--color-gray-500: #928374;
+	--color-gray-600: #7c6f64;
+	--color-gray-700: #665c54;
+	--color-gray-800: #3c3836;
+	--color-gray-900: #282828;
+	--color-gray-950: #1d2021;
+
+	/* Light page background is the cream; it is also the dark-mode foreground. */
+	--color-white: #fbf1c7;
+	--color-black: #282828;
+}
+
+/*
+  Pin the accent text per mode. Starlight would otherwise use accent-200 in
+  dark (a pale peach) and accent-600 in light (too low contrast on cream).
+*/
+:root {
+	--sl-color-text-accent: #af3a03;
+}
+
+:root[data-theme='dark'] {
+	--sl-color-text-accent: #fe8019;
 }
 
 /* shadcn semantic tokens, keyed to Starlight's light/dark toggle. */
 :root {
 	--radius: 0.625rem;
-	--background: var(--color-white);
-	--foreground: var(--color-slate-900);
-	--card: var(--color-white);
-	--card-foreground: var(--color-slate-900);
-	--muted: var(--color-slate-100);
-	--muted-foreground: var(--color-slate-500);
-	--border: var(--color-slate-200);
-	--primary: var(--color-teal-700);
-	--primary-foreground: var(--color-white);
-	--accent-soft: var(--color-teal-50);
-	--accent-soft-foreground: var(--color-teal-800);
+	--background: #fbf1c7;
+	--foreground: #282828;
+	--card: #f9f5d7;
+	--card-foreground: #282828;
+	--muted: #ebdbb2;
+	--muted-foreground: #7c6f64;
+	--border: #d5c4a1;
+	--primary: #af3a03;
+	--primary-foreground: #fbf1c7;
 }
 
 :root[data-theme='dark'] {
-	--background: var(--color-slate-950);
-	--foreground: var(--color-slate-200);
-	--card: var(--color-slate-900);
-	--card-foreground: var(--color-slate-100);
-	--muted: var(--color-slate-800);
-	--muted-foreground: var(--color-slate-400);
-	--border: var(--color-slate-800);
-	--primary: var(--color-teal-400);
-	--primary-foreground: var(--color-slate-950);
-	--accent-soft: color-mix(in oklab, var(--color-teal-500) 15%, transparent);
-	--accent-soft-foreground: var(--color-teal-300);
+	--background: #282828;
+	--foreground: #ebdbb2;
+	--card: #3c3836;
+	--card-foreground: #fbf1c7;
+	--muted: #504945;
+	--muted-foreground: #a89984;
+	--border: #504945;
+	--primary: #fe8019;
+	--primary-foreground: #282828;
 }
 
 /* Map the semantic tokens into Tailwind's color space for utilities. */
@@ -77,8 +95,6 @@
 	--color-border: var(--border);
 	--color-primary: var(--primary);
 	--color-primary-foreground: var(--primary-foreground);
-	--color-accent-soft: var(--accent-soft);
-	--color-accent-soft-foreground: var(--accent-soft-foreground);
 	--radius-lg: var(--radius);
 	--radius-md: calc(var(--radius) - 2px);
 	--radius-sm: calc(var(--radius) - 4px);
@@ -99,12 +115,12 @@
 
 .stat-tile:hover,
 .part-card:hover {
-	border-color: var(--color-teal-500);
-	background-color: color-mix(in oklab, var(--color-teal-500) 4%, transparent);
+	border-color: var(--color-accent-600);
+	background-color: color-mix(in oklab, var(--color-accent-600) 5%, transparent);
 }
 
 :root[data-theme='dark'] .stat-tile:hover,
 :root[data-theme='dark'] .part-card:hover {
-	border-color: var(--color-teal-400);
-	background-color: color-mix(in oklab, var(--color-teal-400) 6%, transparent);
+	border-color: var(--color-accent-400);
+	background-color: color-mix(in oklab, var(--color-accent-400) 7%, transparent);
 }
